@@ -1,10 +1,10 @@
 // Түүх ЭЕШ — офлайн ажиллагаа ба өдрийн сануулга
-const V = 'tuuh-esh-v2';
+const V = 'tuuh-esh-v3';
 const FILES = ['./', 'index.html', 'app.js', 'data.js', 'data2.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V && k !== 'tuuh-state').map(k => caches.delete(k)))));
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('tuuh-esh-v') && k !== V).map(k => caches.delete(k)))));
   self.clients.claim();
 });
 // Өөрийн файлууд: эхлээд сүлжээ (шинэчлэл авах), тасарвал кэш
@@ -17,7 +17,7 @@ self.addEventListener('fetch', e => {
 
 async function remind() {
   let st = {};
-  try { const r = await (await caches.open('tuuh-state')).match('state'); if (r) st = await r.json(); } catch (e) {}
+  try { const r = await (await caches.open('tuuh-esh-state')).match('state'); if (r) st = await r.json(); } catch (e) {}
   const now = new Date();
   const day = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
   const [h, m] = (st.remindTime || '20:00').split(':').map(Number);

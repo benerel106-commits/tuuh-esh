@@ -1,6 +1,6 @@
-/* Түүх ЭЕШ — Ухаалаг давтлага. Бүх өгөгдөл зөвхөн энэ төхөөрөмжид (localStorage) хадгалагдана. */
+/* ЭЕШ — Ухаалаг давтлага (CFG-ээр хичээлээ тохируулна). Бүх өгөгдөл зөвхөн энэ төхөөрөмжид (localStorage) хадгалагдана. */
 'use strict';
-const KEY = 'tuuhEsh_v1';
+const KEY = CFG.key;
 const L = 'ABCDE';
 const BOX_DAYS = [0, 1, 3, 7, 14, 30, 60];
 const QMAP = Object.fromEntries(Q.map(q => [q.id, q]));
@@ -17,7 +17,7 @@ function save() {
 }
 function syncLite() { // Service worker-т өдрийн төлөвийг дамжуулна (сануулгад)
   if (!('caches' in window)) return;
-  caches.open('tuuh-state').then(c => c.put('state', new Response(JSON.stringify({ done: dayDone(today()), day: today(), remindTime: S.remindTime })))).catch(() => {});
+  caches.open(CFG.id + '-state').then(c => c.put('state', new Response(JSON.stringify({ done: dayDone(today()), day: today(), remindTime: S.remindTime })))).catch(() => {});
 }
 
 // ── огноо ──
@@ -61,6 +61,7 @@ function predicted() { // блюпринтийн жингээр жигнэсэн
 const mistakeIds = () => Object.keys(S.mist).filter(id => QMAP[id]);
 function dueCards() { const now = Date.now(); return CARDS.map((c, i) => i).filter(i => !S.cards[i] || S.cards[i].due <= now); }
 function bookLink(r) {
+  if (!r) return '';
   const b = BOOKS[r[0]]; if (!b) return '';
   return `<a href="https://econtent.edu.mn/content/${b.path}${r[1] + b.off}.jpg" target="_blank" rel="noopener">📖 ${b.name}, ${r[1]}-р хуудсыг нээх</a>`;
 }
@@ -108,7 +109,7 @@ function home() {
     <button class="btn" onclick="startMistakes()" ${mist ? '' : 'disabled style="opacity:.5"'}>🔁 Алдааны давталт (${mist})</button>
     <button class="btn" onclick="go('cards')">🧠 Цээжлэх карт — өнөөдөр ${due} карт</button>
     <button class="btn ghost" onclick="startMock()">⏱ Шалгалтын загвар (31 сонгох + 2 харгалзуулах, 50 мин)</button>
-    <button class="btn ghost" onclick="learnTab='sum';go('learn')">📄 Сэдвийн хураангуй · 🕰 Он цагийн хэлхээс</button>
+    <button class="btn ghost" onclick="learnTab='sum';go('learn')">📄 Сэдвийн хураангуй${TIMELINE.length ? ' · 🕰 Он цагийн хэлхээс' : ' · ⚖️ Харьцуулалт'}</button>
     <p class="mute">Алдсан асуулт тань 2 удаа дараалан зөв хариулах хүртэл давталтад дахин дахин гарч ирнэ.</p>
   </div>
   <div class="card"><h2>💡 Өнөөдрийн зөвлөгөө</h2><p>${tip}</p><button class="btn sm ghost" onclick="strategy()">Бүх стратеги харах</button></div>
@@ -128,7 +129,7 @@ function home() {
   <div class="card">
     <h2>📱 Утсандаа апп болгох</h2>
     ${installEvt ? '<button class="btn gold" onclick="doInstall()">⬇ Нүүр дэлгэцэд суулгах</button>' : ''}
-    <p class="mute"><b>Huawei (Huawei Browser):</b> доод талын ☰ цэс → «Нүүр дэлгэцэд нэмэх». <b>Chrome:</b> баруун дээд ⋮ → «Апп суулгах» эсвэл «Нүүр дэлгэцэд нэмэх». Суулгасны дараа «Түүх ЭЕШ» гэсэн icon нүүр дэлгэцэнд гарч, интернэтгүй ч ажиллана.</p>
+    <p class="mute"><b>Huawei (Huawei Browser):</b> доод талын ☰ цэс → «Нүүр дэлгэцэд нэмэх». <b>Chrome:</b> баруун дээд ⋮ → «Апп суулгах» эсвэл «Нүүр дэлгэцэд нэмэх». Суулгасны дараа «${CFG.name}» гэсэн icon нүүр дэлгэцэнд гарч, интернэтгүй ч ажиллана.</p>
   </div>
   <div class="card"><h2>📚 Албан ёсны материал</h2>${OFFICIAL.map(o => `<a class="btn sm ghost" href="${o.url}" target="_blank" rel="noopener">${o.name}</a>`).join('')}
     <h3>Сурах бичиг (econtent.edu.mn)</h3>${Object.keys(BOOKS).map(k => `<a class="btn sm ghost" href="${BOOK_HOME[k]}" target="_blank" rel="noopener">${BOOKS[k].name}</a>`).join('')}
@@ -139,15 +140,15 @@ function gcalLink() {
   const d = new Date(); d.setDate(d.getDate() + 1);
   const f = (x, hh, mm) => `${x.getFullYear()}${pad(x.getMonth() + 1)}${pad(x.getDate())}T${pad(hh)}${pad(mm)}00`;
   const end = new Date(d); const em = m + 30;
-  const p = new URLSearchParams({ action: 'TEMPLATE', text: '📚 Түүх ЭЕШ — өдрийн давтлага', details: `Өнөөдрийн даалгавраа хийгээрэй: ${location.href}`, dates: `${f(d, h, m)}/${f(end, h + Math.floor(em / 60), em % 60)}`, ctz: 'Asia/Ulaanbaatar', recur: 'RRULE:FREQ=DAILY' });
+  const p = new URLSearchParams({ action: 'TEMPLATE', text: '📚 ' + CFG.name + ' — өдрийн давтлага', details: `Өнөөдрийн даалгавраа хийгээрэй: ${location.href}`, dates: `${f(d, h, m)}/${f(end, h + Math.floor(em / 60), em % 60)}`, ctz: 'Asia/Ulaanbaatar', recur: 'RRULE:FREQ=DAILY' });
   return 'https://calendar.google.com/calendar/render?' + p.toString();
 }
 function downloadIcs() {
   const [h, m] = S.remindTime.split(':').map(Number);
   const d = new Date(); d.setDate(d.getDate() + 1);
   const ds = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
-  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//tuuh-esh//MN', 'BEGIN:VEVENT', `UID:tuuh-esh-daily-${ds}@tuuh-esh`, `DTSTAMP:${ds}T000000Z`, `DTSTART:${ds}T${pad(h)}${pad(m)}00`, 'DURATION:PT30M', 'RRULE:FREQ=DAILY', 'SUMMARY:📚 Түүх ЭЕШ — өдрийн давтлага', `DESCRIPTION:${location.href}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Түүхийн давтлагаа хийх цаг боллоо!', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'tuuh-esh-sanuulga.ics'; a.click();
+  const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//' + CFG.id + '//MN', 'BEGIN:VEVENT', `UID:${CFG.id}-daily-${ds}@${CFG.id}`, `DTSTAMP:${ds}T000000Z`, `DTSTART:${ds}T${pad(h)}${pad(m)}00`, 'DURATION:PT30M', 'RRULE:FREQ=DAILY', 'SUMMARY:📚 ' + CFG.name + ' — өдрийн давтлага', `DESCRIPTION:${location.href}`, 'BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:Давтлагаа хийх цаг боллоо!', 'TRIGGER:PT0M', 'END:VALARM', 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = CFG.id + '-sanuulga.ics'; a.click();
 }
 async function askNotify() {
   if (!('Notification' in window)) return toast('Энэ хөтөч мэдэгдэл дэмждэггүй. Календарийн сануулгыг ашиглаарай.');
@@ -156,7 +157,7 @@ async function askNotify() {
   try {
     const reg = await navigator.serviceWorker.ready;
     if ('periodicSync' in reg) await reg.periodicSync.register('daily-reminder', { minInterval: 6 * 3600 * 1000 });
-    reg.showNotification('Түүх ЭЕШ', { body: 'Мэдэгдэл асаалаа! Өдөр бүр давтлагаа сануулна.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' });
+    reg.showNotification(CFG.name, { body: 'Мэдэгдэл асаалаа! Өдөр бүр давтлагаа сануулна.', icon: 'icons/icon-192.png', badge: 'icons/icon-192.png' });
   } catch (e) {}
   toast('🔔 Мэдэгдэл асаалаа');
 }
@@ -165,14 +166,14 @@ function checkReminder() { // апп нээгдэх үед: сануулах ц�
   const [h, m] = S.remindTime.split(':').map(Number), now = new Date();
   if (now.getHours() * 60 + now.getMinutes() < h * 60 + m || dayDone(today()) || S.notified === today()) return;
   S.notified = today(); save();
-  navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification('📚 Түүх ЭЕШ', { body: `Өнөөдрийн давтлага хийгдээгүй байна. 🔥 ${streak()} өдрийн цувралаа бүү тасал!`, icon: 'icons/icon-192.png' }));
+  navigator.serviceWorker && navigator.serviceWorker.ready.then(r => r.showNotification('📚 ' + CFG.name, { body: `Өнөөдрийн давтлага хийгдээгүй байна. 🔥 ${streak()} өдрийн цувралаа бүү тасал!`, icon: 'icons/icon-192.png' }));
 }
 async function doInstall() { if (!installEvt) return; installEvt.prompt(); await installEvt.userChoice; installEvt = null; home(); }
 function strategy() {
   view = 'strategy';
   app.innerHTML = `<div class="card"><h2>🎯 Бэлтгэлийн стратеги</h2>
   <h3>1. Блюпринтээ мэд (2026, БҮТ)</h3>
-  <p class="mute">80 минут · 1-р хэсэг 56 даалгавар (76 оноо) · 2-р хэсэг 4 даалгавар (24 оноо). Сонгох ба харгалзуулах хэлбэртэй.</p>
+  <p class="mute">${CFG.exam}</p>
   <table style="width:100%;font-size:13.5px;border-collapse:collapse">${TOPICS.map(t => `<tr style="border-bottom:1px solid var(--line)"><td style="padding:5px 0">${t.id}. ${t.name}</td><td style="text-align:right"><b>${t.pct}%</b></td></tr>`).join('')}</table>
   <h3>2. Түвшин бүрийг бэлд</h3>
   <ul class="tips"><li><b>Сэргээн санах (20%)</b> — Карт хэсгээр өдөр бүр он, нэр томьёогоо давт.</li><li><b>Ойлгох (30%)</b> — Үйл явдал бүрийг өөрийн үгээр 2–3 өгүүлбэрээр тайлбарлаж Тэмдэглэлд бич.</li><li><b>Хэрэглэх (30%)</b> — Эх сурвалж, зураг, ишлэлээс үеийг нь тогтоох дасгал хий.</li><li><b>Задлан шинжлэх (20%)</b> — «шалтгаан → үйл явдал → үр дагавар» гинж зур, харьцуул.</li></ul>
@@ -192,10 +193,10 @@ function testMenu() {
     <button class="btn" onclick="startMock()">⏱ Шалгалтын загвар (1-р хэсэг + 2-р хэсгийн харгалзуулах)</button>
     <button class="btn ghost" onclick="startMistakes()">🔁 Алдааны давталт (${mistakeIds().length})</button>
     <button class="btn ghost" onclick="startMatch()">🧩 Харгалзуулах даалгавар — 2-р хэсэг (${nm})</button>
-    <button class="btn ghost" onclick="startTimeline()">🕰 Он цагийн зэрэгцүүлэлт: Монгол ба дэлхий</button>
+    ${TLQ.length ? '<button class="btn ghost" onclick="startTimeline()">🕰 Он цагийн зэрэгцүүлэлт: Монгол ба дэлхий</button>' : ''}
     <button class="btn ghost" onclick="startHard()">🎯 Хэрэглэх, задлан шинжлэх түвшин (20)</button>
     <button class="btn ghost" onclick="startAll()">🎲 Санамсаргүй 20 асуулт</button>
-    <p class="mute">Нийт ${Q.length} асуулт + ${TLQ.length} он цагийн асуулт.</p></div>
+    <p class="mute">Нийт ${Q.length} асуулт${TLQ.length ? ` + ${TLQ.length} он цагийн асуулт` : ''}.</p></div>
   <div class="card"><h2>Сэдвээр</h2><p class="mute">Сэдэв дээр дарж тухайн сэдвийн бүх асуултыг ажиллана.</p>
   ${TOPICS.map(t => { const a = topicAcc(t.id); return `<div class="topic" onclick="startTopic(${t.id})"><div class="n">${t.id}</div><div class="t">${t.name}<div class="bar" style="margin-top:5px"><i class="${col(a.p)}" style="width:${a.p || 0}%"></i></div></div><div class="p">${a.p === null ? 'эхлээгүй' : a.p + '%'}<br>${a.seen}/${a.tot}</div></div>`; }).join('')}</div>`;
 }
@@ -220,7 +221,7 @@ function begin(mode, ids, title, limitMin) {
   ids.forEach(id => { const q = QMAP[id]; if (q.tl !== undefined) tlOptions(q); });
   // сонголтын байрлалыг холино — зөв хариулт үргэлж нэг үсэг дээр байхгүй
   sess = { mode, ids, title, i: 0, c: 0, res: [], start: Date.now(), limit: limitMin ? limitMin * 60 : 0,
-    perm: ids.map(id => QMAP[id].m ? shuffle([0, 1, 2, 3, 4, 5]) : shuffle([0, 1, 2, 3, 4])) };
+    perm: ids.map(id => QMAP[id].m ? shuffle(QMAP[id].R.map((_, k) => k)) : shuffle([0, 1, 2, 3, 4])) };
   if (sess.limit) sess.timer = setInterval(tick, 1000);
   view = 'quiz'; renderQ();
 }
@@ -243,9 +244,10 @@ function startDaily() {
   // сул ба үзээгүй асуултыг блюпринтийн жингээр эрэмбэлнэ
   const score = q => { const a = S.ans[q.id], tp = TOPICS[q.t - 1].pct; if (!a) return 100 + tp + Math.random() * 10; return (1 - a.c / a.n) * 80 + tp + Math.random() * 15 - ((Date.now() - a.last) < 864e5 ? 30 : 0); };
   const rest = MCQ().filter(q => !mist.includes(q.id)).sort((a, b) => score(b) - score(a)).slice(0, Math.max(6, 11 - mist.length)).map(q => q.id);
-  const extra = [shuffle(TLQ.map(q => q.id))[0]];
+  const extra = TLQ.length ? [shuffle(TLQ.map(q => q.id))[0]] : [];
   const m = Q.filter(q => q.m && !mist.includes(q.id)); if (m.length) extra.push(shuffle(m)[0].id);
-  begin('daily', [...shuffle([...mist, ...rest, extra[0]]), ...extra.slice(1)], 'Өнөөдрийн даалгавар');
+  const tl1 = TLQ.length ? extra.splice(0, 1) : [];
+  begin('daily', [...shuffle([...mist, ...rest, ...tl1]), ...extra], 'Өнөөдрийн даалгавар');
 }
 function tick() {
   if (!sess || !sess.limit) return;
@@ -257,14 +259,14 @@ function renderQ() {
   const q = QMAP[sess.ids[sess.i]], n = sess.ids.length, perm = sess.perm[sess.i];
   const body = q.m
     ? `<p class="mute">Зүүн талын мөр бүрт тохирох хариултыг сонгоод «Шалгах» товч дарна уу. Хос бүр 1 оноо.</p>
-       ${q.L.map((l, i) => `<div class="mrow" id="mr${i}"><div class="ml"><b>${'abcdef'[i]}.</b> ${esc(l)}</div>
+       ${q.L.map((l, i) => `<div class="mrow" id="mr${i}"><div class="ml"><b>${'abcdefg'[i]}.</b> ${esc(l)}</div>
          <select id="ms${i}"><option value="">— сонгох —</option>${perm.map((k, j) => `<option value="${k}">${j + 1}. ${esc(q.R[k])}</option>`).join('')}</select></div>`).join('')}
        <button class="btn" id="mchk" onclick="answerMatch()">Шалгах</button>`
     : perm.map((k, j) => `<button class="opt" id="o${j}" onclick="answer(${j})"><b>${L[j]}</b><span>${esc(q.o[k])}</span></button>`).join('');
   app.innerHTML = `<div class="card">
    <div class="top"><span>${esc(sess.title)} · ${sess.i + 1}/${n}</span><span id="tmr" class="timer"></span></div>
    <div class="prog"><i style="width:${100 * sess.i / n}%"></i></div>
-   <span class="tag">${q.t}. ${TOPICS[q.t - 1].name.split('(')[0]}</span><span class="tag lv">${q.m ? 'Харгалзуулах · 6 оноо' : q.tl !== undefined ? 'Он цагийн зэрэгцүүлэлт' : LEVELS[q.lv]}</span>${S.mist[q.id] ? '<span class="tag" style="background:var(--badbg);color:var(--bad)">өмнө алдсан</span>' : ''}
+   <span class="tag">${q.t}. ${TOPICS[q.t - 1].name.split('(')[0]}</span><span class="tag lv">${q.m ? `Харгалзуулах · ${q.L.length} оноо` : q.tl !== undefined ? 'Он цагийн зэрэгцүүлэлт' : LEVELS[q.lv]}</span>${S.mist[q.id] ? '<span class="tag" style="background:var(--badbg);color:var(--bad)">өмнө алдсан</span>' : ''}
    <div class="q">${esc(q.q)}</div>
    ${body}
    <div id="after"></div></div>
@@ -318,16 +320,16 @@ function answerMatch() {
     if (!ok) row.insertAdjacentHTML('beforeend', `<div class="mfix">✔ ${esc(q.R[i])}</div>`);
   });
   $('#mchk').remove();
-  const note = record(q, good / 6);
-  sess.res.push({ id: q.id, ok: good === 6, good });
-  afterHtml(q, good === 6 ? '6/6 — ' + pick(PRAISE) : `${good}/6 хос зөв (${good} оноо)`, note);
+  const n6 = q.L.length, note = record(q, good / n6);
+  sess.res.push({ id: q.id, ok: good === n6, good });
+  afterHtml(q, good === n6 ? `${n6}/${n6} — ` + pick(PRAISE) : `${good}/${n6} хос зөв (${good} оноо)`, note);
 }
 function next() { sess.i++; if (sess.i >= sess.ids.length) finish(); else { renderQ(); window.scrollTo(0, 0); } }
 function finish() {
   if (!sess) return; if (sess.timer) clearInterval(sess.timer);
   const n = sess.res.length; if (!n) return go('test');
   const c = Math.round(sess.c * 10) / 10, p = Math.round(100 * sess.c / n), g = grade(p), byT = {};
-  sess.res.forEach(r => { const t = QMAP[r.id].t; byT[t] = byT[t] || [0, 0]; byT[t][0]++; byT[t][1] += r.good !== undefined ? r.good / 6 : r.ok ? 1 : 0; });
+  sess.res.forEach(r => { const t = QMAP[r.id].t; byT[t] = byT[t] || [0, 0]; byT[t][0]++; byT[t][1] += r.good !== undefined ? r.good / QMAP[r.id].L.length : r.ok ? 1 : 0; });
   S.tests.push({ d: Date.now(), mode: sess.mode, n, c, p, g }); if (S.tests.length > 200) S.tests.shift(); save();
   const prev = S.tests.filter(t => t.mode === sess.mode).slice(-2, -1)[0];
   const diff = prev ? p - prev.p : null;
@@ -339,16 +341,16 @@ function finish() {
    <p>${msg}</p></div>
    <div class="card"><h2>Сэдвээр</h2>${Object.keys(byT).map(t => { const [a, b] = byT[t], pp = Math.round(100 * b / a); return `<div class="topic" onclick="learnTopic(${t})"><div class="n">${t}</div><div class="t">${TOPICS[t - 1].name}<div class="bar" style="margin-top:5px"><i class="${col(pp)}" style="width:${pp}%"></i></div></div><div class="p">${Math.round(b * 10) / 10}/${a}<br><span style="font-size:11px">хураангуй →</span></div></div>`; }).join('')}</div>
    ${wrong.length ? `<div class="card"><h2>Алдсан асуултууд (${wrong.length})</h2>${wrong.map(r => { const q = QMAP[r.id];
-     if (r.good !== undefined) return `<p style="font-size:14.5px"><b>${esc(q.q)}</b><br><span style="color:var(--bad)">${r.good}/6 хос зөв</span><br>${q.L.map((l, i) => `${esc(l)} → <span style="color:var(--ok)">${esc(q.R[i])}</span>`).join('<br>')}<br>${bookLink(q.r)}</p>`;
+     if (r.good !== undefined) return `<p style="font-size:14.5px"><b>${esc(q.q)}</b><br><span style="color:var(--bad)">${r.good}/${q.L.length} хос зөв</span><br>${q.L.map((l, i) => `${esc(l)} → <span style="color:var(--ok)">${esc(q.R[i])}</span>`).join('<br>')}<br>${bookLink(q.r)}</p>`;
      return `<p style="font-size:14.5px"><b>${esc(q.q.split('\n')[0])}</b><br><span style="color:var(--bad)">Таны хариулт: ${L[r.kd]}. ${esc(r.o[r.k])}</span><br><span style="color:var(--ok)">Зөв: ${L[r.cd]}. ${esc(r.o[r.a])}</span><br>${bookLink(q.r)}</p>`; }).join('')}
    <button class="btn" onclick="startMistakes()">🔁 Одоо алдаагаа давтах</button></div>` : ''}
    <button class="btn ghost" onclick="go('test')">Тест рүү буцах</button>`;
   sess = null; hdr(); window.scrollTo(0, 0);
 }
 function clipNote(id) {
-  const q = QMAP[id], k = 't' + q.t, b = BOOKS[q.r[0]];
+  const q = QMAP[id], k = 't' + q.t, b = q.r && BOOKS[q.r[0]];
   const head = q.m ? q.L.map((l, i) => `${l} → ${q.R[i]}`).join('; ') : q.o[q.a];
-  S.notes[k] = (S.notes[k] ? S.notes[k] + '\n' : '') + `• ${head} — ${q.e} (${b.name}, х.${q.r[1]})`;
+  S.notes[k] = (S.notes[k] ? S.notes[k] + '\n' : '') + `• ${head} — ${q.e}${b ? ` (${b.name}, х.${q.r[1]})` : ''}`;
   save(); toast('📒 Тэмдэглэлд хадгаллаа');
 }
 
@@ -397,7 +399,7 @@ function notesView(head = '') {
    <label class="btn ghost" style="cursor:pointer">⬆ Нөөцөөс сэргээх<input type="file" accept=".json" class="hide" onchange="importData(this)"></label></div>`;
   $('#nt').oninput = e => { S.notes[k] = e.target.value; save(); };
 }
-function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `tuuh-esh-noots-${today()}.json`; a.click(); }
+function exportData() { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: 'application/json' })); a.download = `${CFG.id}-noots-${today()}.json`; a.click(); }
 function importData(inp) {
   const f = inp.files[0]; if (!f) return;
   f.text().then(t => { const d = JSON.parse(t); if (!d.ans) throw 0; S = Object.assign(blank(), d); save(); toast('✅ Сэргээлээ'); go('home'); }).catch(() => toast('Файл буруу байна'));
@@ -409,7 +411,7 @@ const ERAS = [['Бүгд', 0, 99], ['Эртний үе', 1, 3], ['Эзэнт г�
 function learnTopic(t) { selTopic = +t; learnTab = 'sum'; go('learn'); }
 function learnView() {
   hdr();
-  const tabs = [['sum', '📄 Хураангуй'], ['tl', '🕰 Он цаг'], ['cmp', '⚖️ Харьцуулалт'], ['notes', '📒 Тэмдэглэл']];
+  const tabs = [['sum', '📄 Хураангуй'], ['tl', '🕰 Он цаг'], ['cmp', '⚖️ Харьцуулалт'], ['notes', '📒 Тэмдэглэл']].filter(x => x[0] !== 'tl' || TIMELINE.length);
   const head = `<div class="chips" style="margin-bottom:10px">${tabs.map(([k, n]) => `<button class="chip ${learnTab === k ? 'on' : ''}" onclick="learnTab='${k}';learnView()">${n}</button>`).join('')}</div>`;
   if (learnTab === 'notes') { notesView(head); return; }
   app.innerHTML = head + ({ sum: summaryHtml, tl: timelineHtml, cmp: compareHtml })[learnTab]();
@@ -435,7 +437,7 @@ function summaryHtml() {
   <div class="card"><h2>📅 Гол он</h2><div class="chips">${s.d.map(d => `<span class="chip">${esc(d)}</span>`).join('')}</div>
    <h3>👤 Гол хүмүүс, газар</h3><div class="chips">${s.p.map(d => `<span class="chip">${esc(d)}</span>`).join('')}</div></div>
   <button class="btn gold" onclick="startTopic(${t.id})">📝 Энэ сэдвээр тест ажиллах</button>
-  <button class="btn ghost" onclick="tlEra=${ERAS.findIndex(e => t.id >= e[1] && t.id <= e[2] && e[1])};learnTab='tl';learnView()">🕰 Энэ үеийн он цагийн хэлхээс</button>`;
+  ${TIMELINE.length ? '' : '<!--'}<button class="btn ghost" onclick="tlEra=${ERAS.findIndex(e => t.id >= e[1] && t.id <= e[2] && e[1])};learnTab='tl';learnView()">🕰 Энэ үеийн он цагийн хэлхээс</button>${TIMELINE.length ? '' : '-->'}`;
 }
 function timelineHtml() {
   const [, lo, hi] = ERAS[tlEra];
@@ -481,7 +483,7 @@ function statsView() {
    <div class="card"><h2>Сэдэв бүрээр</h2><p class="mute">Баруун талын тоо — шалгалтад эзлэх хувь. Их хувьтай, улаан сэдвийг эхэлж давт.</p>
     ${TOPICS.map(t => { const a = topicAcc(t.id); return `<div class="topic" onclick="startTopic(${t.id})"><div class="n">${t.id}</div><div class="t">${t.name}<div class="bar" style="margin-top:5px"><i class="${col(a.p)}" style="width:${a.p || 0}%"></i></div></div><div class="p">${a.p === null ? '—' : a.p + '%'}<br><b>${t.pct}%</b></div></div>`; }).join('')}</div>
    <div class="card"><h2>Танин мэдэхүйн түвшнээр</h2>
-    ${[1, 2, 3, 4].map(l => { const p = levelAcc(l); return `<div style="margin:8px 0"><div class="top"><span>${LEVELS[l]} <span class="tag">${[20, 30, 30, 20][l - 1]}%</span></span><span>${p === null ? '—' : p + '%'}</span></div><div class="bar"><i class="${col(p)}" style="width:${p || 0}%"></i></div></div>`; }).join('')}</div>
+    ${[1, 2, 3, 4].map(l => { const p = levelAcc(l); return `<div style="margin:8px 0"><div class="top"><span>${LEVELS[l]} ${CFG.levelPct ? `<span class="tag">${CFG.levelPct[l - 1]}%</span>` : ''}</span><span>${p === null ? '—' : p + '%'}</span></div><div class="bar"><i class="${col(p)}" style="width:${p || 0}%"></i></div></div>`; }).join('')}</div>
    ${weak.length ? `<div class="card"><h2>🎯 Дараагийн алхам</h2><p>Хамгийн сул сэдвүүд: ${weak.map(w => `<b>${w.t.id}. ${w.t.name.split('(')[0]}</b> (${w.a.p}%)`).join(', ')}.</p><p class="mute">Эдгээрийн номын хуудсыг уншаад сэдвийн тестийг дахин ажилла.</p>${weak.map(w => `<button class="btn sm" onclick="startTopic(${w.t.id})">${w.t.id}-р сэдэв давтах</button>`).join('')}</div>` : ''}
    <button class="btn ghost" onclick="if(confirm('Бүх явцыг устгах уу? Буцаах боломжгүй.')){S=blank();save();go('home')}">Явцыг тэглэх</button>`;
 }
