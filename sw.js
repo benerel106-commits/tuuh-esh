@@ -1,6 +1,6 @@
 // Түүх ЭЕШ — офлайн ажиллагаа ба өдрийн сануулга
-const V = 'tuuh-esh-v1';
-const FILES = ['./', 'index.html', 'app.js', 'data.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
+const V = 'tuuh-esh-v2';
+const FILES = ['./', 'index.html', 'app.js', 'data.js', 'data2.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png'];
 
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

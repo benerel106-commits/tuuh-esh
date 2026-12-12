@@ -79,6 +79,19 @@ textarea{min-height:150px;resize:vertical}
 .timer{font-weight:700;color:var(--bad)}
 ul.tips{padding-left:18px;margin:6px 0}ul.tips li{margin:6px 0}
 a{color:var(--pri)}
+.mrow{border:1.5px solid var(--line);border-radius:12px;padding:10px;margin:8px 0}
+.mrow.ok{border-color:var(--ok);background:var(--okbg)}.mrow.bad{border-color:var(--bad);background:var(--badbg)}
+.ml{font-size:15px;margin-bottom:6px}.mrow select{font-size:14px;padding:8px}.mfix{color:var(--ok);font-size:14px;margin-top:6px;font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:14px}.tbl td,.tbl th{border-bottom:1px solid var(--line);padding:7px 6px;text-align:left;vertical-align:top}
+.tbl th{background:var(--bg);font-size:13px}.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}.cmp{min-width:640px}
+.chain{display:flex;align-items:stretch;gap:6px;margin:10px 0;font-size:14px}.chain>div{flex:1;background:var(--bg);border-radius:10px;padding:8px}
+.chain>div.ev{background:#e8eefb}.chain span{align-self:center;color:var(--gold);font-weight:800}.chain small{display:block;color:var(--mute);font-size:11px;text-transform:uppercase}
+@media (prefers-color-scheme:dark){.chain>div.ev{background:#22304d}}
+@media (max-width:480px){.chain{flex-direction:column}.chain span{transform:rotate(90deg)}}
+.tl{position:relative;margin-bottom:12px}.tlr{display:grid;grid-template-columns:88px 1fr 1fr;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px;font-size:14px}
+.tly{font-weight:800;color:var(--pri)}.tlm{border-left:3px solid var(--gold);padding-left:8px}.tlw{border-left:3px solid var(--pri2);padding-left:8px}
+.tlr small{display:block;color:var(--mute);font-size:11px}
+@media (max-width:480px){.tlr{grid-template-columns:1fr}}
 .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px;z-index:20;opacity:0;transition:.3s;pointer-events:none;max-width:90%}
 .toast.on{opacity:1}
 </style>
@@ -90,11 +103,12 @@ a{color:var(--pri)}
  <button data-v="home" class="on"><span>🏠</span>Нүүр</button>
  <button data-v="test"><span>📝</span>Тест</button>
  <button data-v="cards"><span>🧠</span>Карт</button>
- <button data-v="notes"><span>📒</span>Тэмдэглэл</button>
+ <button data-v="learn"><span>📚</span>Сурах</button>
  <button data-v="stats"><span>📈</span>Явц</button>
 </nav>
 <div class="toast" id="toast"></div>
 <script src="data.js"></script>
+<script src="data2.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
